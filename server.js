@@ -1,4 +1,5 @@
 import express from 'express';
+import { mountChat } from './chat.js';
 import { randomUUID as uid } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -45,7 +46,7 @@ function cartView(u) {
     return { dish_id: id, name: d.name, qty, price: d.price, line_total: d.price * qty };
   });
   const total = items.reduce((s, i) => s + i.line_total, 0);
-  return { restaurant_id: u.restaurantId, items, total, over_budget: u.budget != null && total > u.budget };
+  return { restaurant_id: u.restaurantId ?? '', items, total, over_budget: u.budget != null && total > u.budget };
 }
 function checkCart(u) {
   if (!u.cart.size) fail('Cart is empty');
@@ -60,7 +61,7 @@ const myOrder = (u, id) => { const o = orders.get(id); return o?.user === u.id ?
 
 const S = z.string(), N = z.number(), B = z.boolean();
 const item = z.object({ dish_id: S, name: S, qty: N, price: N, line_total: N });
-const cartShape = { restaurant_id: S.nullable(), items: z.array(item), total: N, over_budget: B };
+const cartShape = { restaurant_id: S, items: z.array(item), total: N, over_budget: B };
 const orderShape = { order_id: S, status: S, total: N };
 
 function buildServer(u) {
@@ -183,5 +184,8 @@ app.all('/mcp', async (req, res) => {
   await server.connect(transport);
   await transport.handleRequest(req, res, req.body);
 });
+
+app.use(express.static('public'));
+mountChat(app, buildServer, users, D);
 
 app.listen(process.env.PORT || 3000, () => console.log('Genie API ready'));

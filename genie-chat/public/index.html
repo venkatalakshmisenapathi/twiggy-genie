@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Twiggy Genie</title>
+<style>
+body{font:16px system-ui;max-width:640px;margin:auto;padding:16px}
+input,select,button{font:inherit;padding:8px;margin:4px 0}
+#log div{white-space:pre-wrap;margin:8px 0;padding:8px;border:1px solid #8886;border-radius:8px}
+#log .tool{font:12px monospace;border:0;opacity:.7;margin:2px 0}
+#log .me{background:#fc802933}
+#cart{white-space:pre-wrap;border-top:3px solid #fc8029;padding-top:8px}
+#say{width:75%}
+</style>
+<h1>Twiggy Genie</h1>
+<form id="profile">
+<select name="diet"><option>veg</option><option>jain</option><option>eggetarian</option><option>nonveg</option></select>
+<select name="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+<input name="allergens" placeholder="Allergens, e.g. peanut, dairy">
+<input name="budget" type="number" value="500" aria-label="Budget">
+<button>Start</button></form>
+<main id="app" hidden><div id="log"></div><div id="cart">Cart is empty</div>
+<form id="chat"><input id="say" placeholder="Spicy dinner under 300" required><button>Send</button></form></main>
+<script>
+const $=id=>document.getElementById(id);let token;
+const add=(t,c)=>{const d=document.createElement('div');d.textContent=t;d.className=c||'';$('log').append(d);d.scrollIntoView()};
+$('profile').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+const r=await fetch('/api/eval/token',{method:'POST',headers:{'content-type':'application/json'},
+body:JSON.stringify({...f,budget:Number(f.budget),allergens:f.allergens.split(',').map(s=>s.trim()).filter(Boolean)})});
+token=(await r.json()).token;e.target.hidden=true;$('app').hidden=false};
+$('chat').onsubmit=async e=>{e.preventDefault();const message=$('say').value,btn=e.target.querySelector('button');
+$('say').value='';btn.disabled=true;add(message,'me');
+try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({message})});
+if(!r.ok)throw new Error('Session expired. Reload the page.');
+const read=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
+for(;;){const{value,done}=await read.read();if(done)break;buf+=value;const lines=buf.split('\n');buf=lines.pop();
+for(const l of lines){const m=JSON.parse(l);
+if(m.type==='cart')$('cart').textContent=m.cart.items.length?m.cart.items.map(i=>`${i.qty} × ${i.name} ₹${i.line_total}`).join('\n')+`\nTotal ₹${m.cart.total}`:'Cart is empty';
+else add(m.text,m.type==='tool'?'tool':'')}}
+}catch(x){add(x.message)}btn.disabled=false};
+</script></html>

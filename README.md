@@ -8,3 +8,5 @@ MCP (Streamable HTTP): `http://localhost:3000/mcp`, header `Authorization: Beare
 Test with `npx @modelcontextprotocol/inspector`.
 
 Not done yet: sign up/log in, database, chat UI, agent, evals, ARCHITECTURE.md, deployment.
+
+Live MCP endpoint: https://twiggy-genie-vv52.onrender.com/mcp
